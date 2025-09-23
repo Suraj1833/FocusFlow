@@ -1,0 +1,28 @@
+I want you to build me a working prototype of my product idea called FocusFlow
+Product overview:  
+FocusFlow helps junior software professionals kill procrastination by showing exactly one Focus task each day, pulled from their JIRA tickets. The app also breaks the Focus task into smaller AI-generated microtasks so the user can make progress immediately.
+
+Expected user flow:  
+1. **Onboarding**: Welcome → Profile setup (email, name, role) → Simulated JIRA connection button. After clicking connect, the user lands on Dashboard.  
+2. **Dashboard**:  
+   - Shows “Today’s Focus” card only after the AI breakdown is generated. No duplicate cards should ever appear.  
+   - The Focus card shows: issue key, title, context, and a “Why selected” pill (priority, due date, estimate).  
+   - Below that, show 4–6 AI microtasks with time estimates. These can be mock-generated at first.  
+   - Add a **Today’s Progress bar** showing how many microtasks are completed (e.g. 2/5).  
+   - Add a **Day Streak counter** (mock, stored in local storage). Completing all microtasks for the day should increment the streak by 1.  
+3. **View All Tickets**: A simple list of assigned issues (ticket key + heading + parent + priority). User can override Focus by choosing another ticket. If they switch away from a parent that still has remaining sub-tasks, show a confirmation modal:  
+   “You’re about to park [Parent Ticket] and switch to [New Ticket]. Are you sure?” with Cancel and Confirm.  
+4. **Auto-advance behavior**: If the Focus is a parent with multiple sub-tasks, completing one should automatically advance to the next sub-task until all are done. Only allow skipping via Park confirmation.  
+5. **Visuals**: Clean, minimal, and simple. 
+
+Deliverables:  
+- A runnable prototype.  
+- Onboarding → Dashboard → Focus card with AI breakdown → Progress + Streak → View All with Park flow.  
+- Use mock JIRA data and mock AI breakdown for now (don’t need real integrations).  
+
+Important acceptance criteria:  
+- Dashboard must only ever show one Focus card, and only after breakdown is generated.  
+- Progress bar updates as microtasks are checked off.  
+- Completing all tasks increments streak.  
+- Switching tasks triggers Park confirmation if needed.  
+- Keep the UI simple and beginner-friendly.  
