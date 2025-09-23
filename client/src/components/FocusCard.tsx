@@ -1,10 +1,14 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { motion, AnimatePresence } from "framer-motion";
-import { Clock, Flag, Calendar, Bug, AlertCircle, CheckCircle2 } from "lucide-react";
-import { useState } from "react";
+import { Clock, Bug, AlertCircle, CheckCircle2 } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
 import MotivationalNudge from "./MotivationalNudge";
 
 export interface MicroTask {
@@ -19,8 +23,8 @@ export interface JIRATicket {
   key: string;
   title: string;
   description: string;
-  priority: 'low' | 'medium' | 'high' | 'highest';
-  type: 'story' | 'task' | 'bug' | 'epic';
+  priority: "low" | "medium" | "high" | "highest";
+  type: "story" | "task" | "bug" | "epic";
   dueDate?: string;
   estimate?: string;
   microTasks: MicroTask[];
@@ -33,23 +37,110 @@ interface FocusCardProps {
   onAllTasksComplete: () => void;
 }
 
-export default function FocusCard({ ticket, onTaskComplete, onAllTasksComplete }: FocusCardProps) {
-  const [showNudge, setShowNudge] = useState(false);
-  const [lastCompletedTask, setLastCompletedTask] = useState<string>('');
+/**
+ * Small popover that explains the score in plain English.
+ * It positions itself based on the anchorRef.
+ */
+function ScorePopover({
+  anchorRef,
+  onClose,
+  ticket,
+}: {
+  anchorRef: React.RefObject<HTMLElement>;
+  onClose: () => void;
+  ticket: JIRATicket;
+}) {
+  const [style, setStyle] = useState<React.CSSProperties>({});
 
-  const completedTasks = ticket.microTasks.filter(task => task.completed).length;
+  useEffect(() => {
+    const anchor = anchorRef.current;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    setStyle({
+      position: "absolute",
+      top: rect.bottom + window.scrollY + 10,
+      left: Math.max(8, rect.left + window.scrollX - 120),
+      zIndex: 50,
+      width: 320,
+    });
+  }, [anchorRef]);
+
+  useEffect(() => {
+    function onDocClick(e: MouseEvent) {
+      const target = e.target as HTMLElement;
+      const pop = target.closest?.(".focusflow-score-popover");
+      const anchor = target.closest?.(".focusflow-score-anchor");
+      if (!pop && !anchor) onClose();
+    }
+    document.addEventListener("click", onDocClick);
+    return () => document.removeEventListener("click", onDocClick);
+  }, [anchorRef, onClose]);
+
+  const prettyPriority = ticket.priority
+    ? ticket.priority.charAt(0).toUpperCase() + ticket.priority.slice(1)
+    : "Unknown";
+
+  return (
+    <div className="focusflow-score-popover" style={style}>
+      <div className="bg-white shadow-lg rounded-md border p-4 text-sm">
+        <div className="font-semibold mb-2">How we picked this task</div>
+        <ul className="list-disc ml-4 space-y-1">
+          <li>
+            <strong>Priority:</strong> Marked <strong>{prettyPriority}</strong>{" "}
+            in JIRA — it matters more right now.
+          </li>
+          <li>
+            <strong>Due date:</strong>{" "}
+            {ticket.dueDate ? ticket.dueDate : "No due date set"}
+          </li>
+          <li>
+            <strong>Estimated effort:</strong>{" "}
+            {ticket.estimate ? ticket.estimate : "No estimate available"}
+          </li>
+          <li>
+            <strong>Parent context:</strong>{" "}
+            {ticket.microTasks && ticket.microTasks.length > 0
+              ? `Part of a ticket with ${ticket.microTasks.length} microtasks`
+              : "Standalone task"}
+          </li>
+        </ul>
+        <div className="mt-3 text-xs text-muted-foreground">
+          FocusFlow combines these signals into the overall score (for example:
+          8.2/10).
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function FocusCard({
+  ticket,
+  onTaskComplete,
+  onAllTasksComplete,
+}: FocusCardProps) {
+  const [showNudge, setShowNudge] = useState(false);
+  const [lastCompletedTask, setLastCompletedTask] = useState<string>("");
+  const [showScorePopover, setShowScorePopover] = useState(false);
+  const scoreAnchorRef = useRef<HTMLDivElement | null>(null);
+
+  const completedTasks = ticket.microTasks.filter(
+    (task) => task.completed,
+  ).length;
   const totalTasks = ticket.microTasks.length;
-  const progressPercentage = (completedTasks / totalTasks) * 100;
+  const progressPercentage =
+    totalTasks === 0 ? 0 : (completedTasks / totalTasks) * 100;
 
   const handleTaskToggle = (taskId: string) => {
-    const task = ticket.microTasks.find(t => t.id === taskId);
+    const task = ticket.microTasks.find((t) => t.id === taskId);
     if (task && !task.completed) {
       setLastCompletedTask(task.title);
       setShowNudge(true);
       onTaskComplete(taskId);
-      
+
       // Check if this completion makes all tasks complete
-      const remainingTasks = ticket.microTasks.filter(t => t.id !== taskId && !t.completed);
+      const remainingTasks = ticket.microTasks.filter(
+        (t) => t.id !== taskId && !t.completed,
+      );
       if (remainingTasks.length === 0) {
         setTimeout(() => {
           onAllTasksComplete();
@@ -60,21 +151,41 @@ export default function FocusCard({ ticket, onTaskComplete, onAllTasksComplete }
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case 'highest': return 'bg-red-500';
-      case 'high': return 'bg-orange-500';
-      case 'medium': return 'bg-yellow-500';
-      case 'low': return 'bg-green-500';
-      default: return 'bg-gray-500';
+      case "highest":
+        return "bg-red-500";
+      case "high":
+        return "bg-orange-500";
+      case "medium":
+        return "bg-yellow-500";
+      case "low":
+        return "bg-green-500";
+      default:
+        return "bg-gray-500";
     }
   };
 
   const getTypeIcon = (type: string) => {
     switch (type) {
-      case 'bug': return <Bug className="w-4 h-4 text-red-500" />;
-      case 'story': return <AlertCircle className="w-4 h-4 text-blue-500" />;
-      default: return <CheckCircle2 className="w-4 h-4 text-green-500" />;
+      case "bug":
+        return <Bug className="w-4 h-4 text-red-500" />;
+      case "story":
+        return <AlertCircle className="w-4 h-4 text-blue-500" />;
+      default:
+        return <CheckCircle2 className="w-4 h-4 text-green-500" />;
     }
   };
+
+  // helper to extract numeric score if present in whySelected
+  const extractScore = (text: string) => {
+    const m = text.match(/Score\s*([0-9]+(?:\.[0-9]+)?)/i);
+    return m ? `${m[1]}/10` : null;
+  };
+  const numericScore = extractScore(ticket.whySelected);
+
+  // text without the numeric score portion (to avoid duplication)
+  const whyTextOnly = ticket.whySelected
+    .replace(/Score\s*[0-9]+(?:\.[0-9]+)?\/?10?/i, "")
+    .trim();
 
   return (
     <>
@@ -98,18 +209,45 @@ export default function FocusCard({ ticket, onTaskComplete, onAllTasksComplete }
                   {ticket.description}
                 </CardDescription>
               </div>
-              <Badge variant="secondary" className="ml-4 shrink-0">
-                <span className={`w-2 h-2 rounded-full mr-2 ${getPriorityColor(ticket.priority)}`} />
-                {ticket.whySelected}
-              </Badge>
+
+              {/* Interactive Why/Score pill (replaces previous Badge) */}
+              <div className="ml-4 shrink-0 relative">
+                <div
+                  ref={scoreAnchorRef}
+                  className="focusflow-score-anchor inline-flex items-center gap-2 rounded-full px-3 py-1 border bg-muted/30 hover:bg-muted cursor-pointer select-none"
+                  onClick={() => setShowScorePopover((prev) => !prev)}
+                  role="button"
+                  aria-haspopup="dialog"
+                  aria-expanded={showScorePopover}
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full ${getPriorityColor(ticket.priority)}`}
+                  />
+                  <span className="text-sm">{whyTextOnly}</span>
+                  <span className="ml-2 px-2 py-0.5 bg-white/90 rounded-full text-xs font-medium border">
+                    {numericScore ?? "Score"}
+                  </span>
+                </div>
+
+                {showScorePopover && (
+                  <ScorePopover
+                    anchorRef={scoreAnchorRef}
+                    onClose={() => setShowScorePopover(false)}
+                    ticket={ticket}
+                  />
+                )}
+              </div>
             </div>
           </CardHeader>
+
           <CardContent className="space-y-6">
             {/* Progress Bar */}
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="font-medium">Today's Progress</span>
-                <span className="text-muted-foreground">{completedTasks}/{totalTasks} tasks</span>
+                <span className="text-muted-foreground">
+                  {completedTasks}/{totalTasks} tasks
+                </span>
               </div>
               <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
                 <motion.div
@@ -123,7 +261,9 @@ export default function FocusCard({ ticket, onTaskComplete, onAllTasksComplete }
 
             {/* Microtasks */}
             <div className="space-y-3">
-              <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">Microtasks</h4>
+              <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">
+                Microtasks
+              </h4>
               <AnimatePresence>
                 {ticket.microTasks.map((task, index) => (
                   <motion.div
@@ -132,9 +272,9 @@ export default function FocusCard({ ticket, onTaskComplete, onAllTasksComplete }
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: index * 0.1, duration: 0.3 }}
                     className={`flex items-start gap-3 p-3 rounded-lg border transition-all duration-200 ${
-                      task.completed 
-                        ? 'bg-green-50 dark:bg-green-900/10 border-green-200 dark:border-green-800' 
-                        : 'bg-card hover:bg-muted/50'
+                      task.completed
+                        ? "bg-green-50 dark:bg-green-900/10 border-green-200 dark:border-green-800"
+                        : "bg-card hover:bg-muted/50"
                     }`}
                   >
                     <Checkbox
@@ -144,7 +284,9 @@ export default function FocusCard({ ticket, onTaskComplete, onAllTasksComplete }
                       data-testid={`checkbox-task-${task.id}`}
                     />
                     <div className="flex-1 space-y-1">
-                      <div className={`font-medium ${task.completed ? 'line-through text-muted-foreground' : ''}`}>
+                      <div
+                        className={`font-medium ${task.completed ? "line-through text-muted-foreground" : ""}`}
+                      >
                         {task.title}
                       </div>
                       <div className="text-sm text-muted-foreground">
@@ -163,7 +305,7 @@ export default function FocusCard({ ticket, onTaskComplete, onAllTasksComplete }
         </Card>
       </motion.div>
 
-      <MotivationalNudge 
+      <MotivationalNudge
         isVisible={showNudge}
         message={`Great job completing "${lastCompletedTask}"! Keep the momentum going!`}
         onHide={() => setShowNudge(false)}

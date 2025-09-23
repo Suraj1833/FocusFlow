@@ -15,7 +15,7 @@ export default function Dashboard() {
     type: 'story',
     dueDate: 'Today',
     estimate: '8h',
-    whySelected: 'High Priority • Due Today',
+    whySelected: 'High Priority • Due Today • Score 8.2',
     microTasks: [
       {
         id: '1',
