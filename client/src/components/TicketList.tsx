@@ -5,6 +5,17 @@ import { motion } from "framer-motion";
 import { Bug, AlertCircle, CheckCircle2, Clock, User, ArrowRight } from "lucide-react";
 import { JIRATicket } from './FocusCard';
 
+export interface ScoreFactors {
+  priorityWeight: number;
+  dueDateUrgency: number;
+  effortScore: number;
+  parentContext: number;
+  statusWeight: number;
+  freshnessScore: number;
+  commentActivity: number;
+  explanation: string;
+}
+
 export interface TicketListItem {
   key: string;
   title: string;
@@ -14,6 +25,9 @@ export interface TicketListItem {
   assignee: string;
   status: 'todo' | 'in-progress' | 'done';
   estimate?: string;
+  score: number;
+  scoreFactors: ScoreFactors;
+  isFocused?: boolean;
 }
 
 interface TicketListProps {
@@ -111,6 +125,18 @@ export default function TicketList({ tickets, currentFocusTicket, onSelectTicket
                     </div>
                     
                     <div className="flex items-center gap-2">
+                      {/* Score display */}
+                      <div className="text-right">
+                        <div className={`text-sm font-bold ${
+                          ticket.score >= 8.5 ? 'text-green-600 dark:text-green-400' :
+                          ticket.score >= 7.0 ? 'text-yellow-600 dark:text-yellow-400' :
+                          'text-red-600 dark:text-red-400'
+                        }`}>
+                          {ticket.score.toFixed(1)}
+                        </div>
+                        <div className="text-xs text-muted-foreground">score</div>
+                      </div>
+                      
                       {isCurrentFocus && (
                         <Badge className="bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300">
                           Current Focus

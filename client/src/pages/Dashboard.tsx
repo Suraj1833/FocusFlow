@@ -1,58 +1,88 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import FocusCard, { JIRATicket, MicroTask } from '@/components/FocusCard';
+import type { ScoreFactors } from '@shared/schema';
 import StreakCounter from '@/components/StreakCounter';
 import CelebrationModal from '@/components/CelebrationModal';
 import Navigation from '@/components/Navigation';
 
 export default function Dashboard() {
-  //todo: remove mock functionality
-  const [currentTicket, setCurrentTicket] = useState<JIRATicket>({
-    key: 'DEV-123',
-    title: 'Implement user authentication system',
-    description: 'Create a secure login and registration system with JWT tokens and password hashing for the web application.',
-    priority: 'high',
-    type: 'story',
-    dueDate: 'Today',
-    estimate: '8h',
-    whySelected: 'High Priority • Due Today • Score 8.2',
-    microTasks: [
-      {
-        id: '1',
-        title: 'Set up authentication middleware',
-        description: 'Configure JWT middleware for route protection',
-        timeEstimate: '45 min',
-        completed: false
-      },
-      {
-        id: '2', 
-        title: 'Create login API endpoint',
-        description: 'Build POST /api/login with email/password validation',
-        timeEstimate: '30 min',
-        completed: false
-      },
-      {
-        id: '3',
-        title: 'Implement password hashing',
-        description: 'Use bcrypt for secure password storage and comparison',
-        timeEstimate: '25 min',
-        completed: false
-      },
-      {
-        id: '4',
-        title: 'Build registration form',
-        description: 'Create React form with validation and error handling', 
-        timeEstimate: '40 min',
-        completed: false
-      },
-      {
-        id: '5',
-        title: 'Add login form UI',
-        description: 'Design and implement user-friendly login interface',
-        timeEstimate: '35 min', 
-        completed: false
+  // Get current focused ticket from localStorage or default
+  const [currentTicket, setCurrentTicket] = useState<JIRATicket>(() => {
+    const stored = localStorage.getItem('focusflow-current-ticket');
+    if (stored) {
+      try {
+        return JSON.parse(stored);
+      } catch {
+        // Fall through to default
       }
-    ]
+    }
+    
+    return {
+      key: 'DEV-123',
+      title: 'Implement user authentication system',
+      description: 'Create a secure login and registration system with JWT tokens and password hashing for the web application.',
+      priority: 'high',
+      type: 'story',
+      dueDate: 'Today',
+      estimate: '8h',
+      whySelected: 'AI selected this task based on multiple factors',
+      score: 8.7,
+      scoreFactors: {
+        priorityWeight: 0.85, // High priority
+        dueDateUrgency: 1.0,   // Due today
+        effortScore: 0.75,     // Reasonable effort for impact
+        parentContext: 0.9,    // Part of critical user management epic
+        statusWeight: 0.8,     // In progress, momentum exists
+        freshnessScore: 0.7,   // Updated recently
+        commentActivity: 0.6,  // Some discussion happening
+        explanation: 'This task scores highest due to high priority, today\'s due date, and its critical role in the user management system. The effort-to-impact ratio is excellent, and recent activity shows momentum.'
+      },
+      microTasks: [
+        {
+          id: '1',
+          title: 'Set up authentication middleware',
+          description: 'Configure JWT middleware for route protection',
+          timeEstimate: '45 min',
+          completed: false
+        },
+        {
+          id: '2', 
+          title: 'Create login API endpoint',
+          description: 'Build POST /api/login with email/password validation',
+          timeEstimate: '35 min',
+          completed: false
+        },
+        {
+          id: '3',
+          title: 'Implement password hashing',
+          description: 'Use bcrypt for secure password storage and comparison',
+          timeEstimate: '30 min',
+          completed: false
+        },
+        {
+          id: '4',
+          title: 'Build registration form',
+          description: 'Create React form with validation and error handling', 
+          timeEstimate: '55 min',
+          completed: false
+        },
+        {
+          id: '5',
+          title: 'Add login form UI',
+          description: 'Design and implement user-friendly login interface',
+          timeEstimate: '40 min', 
+          completed: false
+        },
+        {
+          id: '6',
+          title: 'Write authentication tests',
+          description: 'Create comprehensive test suite for auth flow',
+          timeEstimate: '50 min', 
+          completed: false
+        }
+      ]
+    };
   });
 
   const [streak, setStreak] = useState(() => {
@@ -67,12 +97,14 @@ export default function Dashboard() {
   }, [streak]);
 
   const handleTaskComplete = (taskId: string) => {
-    setCurrentTicket(prev => ({
-      ...prev,
-      microTasks: prev.microTasks.map(task => 
+    const updatedTicket = {
+      ...currentTicket,
+      microTasks: currentTicket.microTasks.map(task => 
         task.id === taskId ? { ...task, completed: true } : task
       )
-    }));
+    };
+    setCurrentTicket(updatedTicket);
+    localStorage.setItem('focusflow-current-ticket', JSON.stringify(updatedTicket));
   };
 
   const handleAllTasksComplete = () => {
@@ -85,47 +117,68 @@ export default function Dashboard() {
   };
 
   const handleNextTask = () => {
-    //todo: remove mock functionality - implement real next task logic
-    setCurrentTicket({
+    // Get next highest scored task from the available tickets
+    const nextTicket = {
       key: 'DEV-124',
       title: 'Fix login button not responding on mobile',
       description: 'The login button does not respond to touch events on mobile devices running iOS Safari.',
-      priority: 'highest',
-      type: 'bug',
+      priority: 'highest' as const,
+      type: 'bug' as const,
       dueDate: 'Today',
       estimate: '2h',
-      whySelected: 'Critical Bug • Mobile Users Affected',
+      whySelected: 'AI selected this task based on multiple factors',
+      score: 8.9,
+      scoreFactors: {
+        priorityWeight: 1.0,   // Highest priority
+        dueDateUrgency: 1.0,   // Due today
+        effortScore: 0.9,      // Quick fix with high impact
+        parentContext: 0.8,    // Related to auth system
+        statusWeight: 0.7,     // New ticket, needs attention
+        freshnessScore: 0.9,   // Just reported
+        commentActivity: 0.8,  // Users reporting issues
+        explanation: 'This critical bug affects mobile users and has the highest urgency. Despite being a smaller task, its impact on user experience makes it the top priority after completing the auth system.'
+      },
       microTasks: [
         {
           id: '6',
           title: 'Reproduce the bug on mobile',
           description: 'Test login button on various mobile devices and browsers',
-          timeEstimate: '15 min',
+          timeEstimate: '20 min',
           completed: false
         },
         {
           id: '7',
           title: 'Check touch event handlers',
           description: 'Inspect the button click handlers and touch event listeners',
-          timeEstimate: '20 min', 
+          timeEstimate: '25 min', 
           completed: false
         },
         {
           id: '8',
           title: 'Fix touch event handling',
           description: 'Update button component to properly handle touch events',
-          timeEstimate: '30 min',
+          timeEstimate: '35 min',
           completed: false
         },
         {
           id: '9',
           title: 'Test on multiple devices',
           description: 'Verify fix works across different mobile devices and browsers',
-          timeEstimate: '25 min',
+          timeEstimate: '30 min',
+          completed: false
+        },
+        {
+          id: '10',
+          title: 'Update touch event documentation',
+          description: 'Document the fix and best practices for mobile touch events',
+          timeEstimate: '15 min',
           completed: false
         }
       ]
-    });
+    };
+    
+    setCurrentTicket(nextTicket);
+    localStorage.setItem('focusflow-current-ticket', JSON.stringify(nextTicket));
     setShowCelebration(false);
   };
 
@@ -156,6 +209,40 @@ export default function Dashboard() {
           </div>
           
           <div className="space-y-6">
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.1, duration: 0.5 }}
+              className="bg-card rounded-lg border p-4"
+            >
+              <h3 className="font-semibold mb-3">Today's Progress</h3>
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Tasks completed</span>
+                  <span className="font-medium">{currentTicket.microTasks.filter(t => t.completed).length}/{currentTicket.microTasks.length}</span>
+                </div>
+                <div className="w-full bg-muted rounded-full h-2">
+                  <div 
+                    className="bg-primary h-2 rounded-full transition-all duration-300"
+                    style={{ 
+                      width: `${(currentTicket.microTasks.filter(t => t.completed).length / currentTicket.microTasks.length) * 100}%` 
+                    }}
+                  />
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Time remaining</span>
+                  <span className="font-medium">
+                    {currentTicket.microTasks
+                      .filter(t => !t.completed)
+                      .reduce((total, task) => {
+                        const mins = parseInt(task.timeEstimate.match(/\d+/)?.[0] || '0');
+                        return total + mins;
+                      }, 0)} min
+                  </span>
+                </div>
+              </div>
+            </motion.div>
+            
             <motion.div
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}

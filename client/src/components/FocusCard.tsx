@@ -19,6 +19,17 @@ export interface MicroTask {
   completed: boolean;
 }
 
+export interface ScoreFactors {
+  priorityWeight: number;
+  dueDateUrgency: number;
+  effortScore: number;
+  parentContext: number;
+  statusWeight: number;
+  freshnessScore: number;
+  commentActivity: number;
+  explanation: string;
+}
+
 export interface JIRATicket {
   key: string;
   title: string;
@@ -29,6 +40,8 @@ export interface JIRATicket {
   estimate?: string;
   microTasks: MicroTask[];
   whySelected: string;
+  score: number;
+  scoreFactors: ScoreFactors;
 }
 
 interface FocusCardProps {
@@ -80,33 +93,62 @@ function ScorePopover({
     ? ticket.priority.charAt(0).toUpperCase() + ticket.priority.slice(1)
     : "Unknown";
 
+  const getScoreColor = (score: number) => {
+    if (score >= 8.5) return 'text-green-600 dark:text-green-400';
+    if (score >= 7.0) return 'text-yellow-600 dark:text-yellow-400';
+    return 'text-red-600 dark:text-red-400';
+  };
+
+  const formatFactorScore = (score: number) => {
+    return (score * 10).toFixed(1);
+  };
+
   return (
     <div className="focusflow-score-popover" style={style}>
-      <div className="bg-white shadow-lg rounded-md border p-4 text-sm">
-        <div className="font-semibold mb-2">How we picked this task</div>
-        <ul className="list-disc ml-4 space-y-1">
-          <li>
-            <strong>Priority:</strong> Marked <strong>{prettyPriority}</strong>{" "}
-            in JIRA — it matters more right now.
-          </li>
-          <li>
-            <strong>Due date:</strong>{" "}
-            {ticket.dueDate ? ticket.dueDate : "No due date set"}
-          </li>
-          <li>
-            <strong>Estimated effort:</strong>{" "}
-            {ticket.estimate ? ticket.estimate : "No estimate available"}
-          </li>
-          <li>
-            <strong>Parent context:</strong>{" "}
-            {ticket.microTasks && ticket.microTasks.length > 0
-              ? `Part of a ticket with ${ticket.microTasks.length} microtasks`
-              : "Standalone task"}
-          </li>
-        </ul>
-        <div className="mt-3 text-xs text-muted-foreground">
-          FocusFlow combines these signals into the overall score (for example:
-          8.2/10).
+      <div className="bg-background dark:bg-card shadow-lg rounded-md border p-4 text-sm">
+        <div className="flex items-center justify-between mb-3">
+          <div className="font-semibold">AI Score Breakdown</div>
+          <div className={`text-lg font-bold ${getScoreColor(ticket.score)}`}>
+            {ticket.score.toFixed(1)}/10
+          </div>
+        </div>
+        
+        <div className="space-y-2 mb-3">
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Priority Weight:</span>
+            <span className="font-medium">{formatFactorScore(ticket.scoreFactors.priorityWeight)}/10</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Due Date Urgency:</span>
+            <span className="font-medium">{formatFactorScore(ticket.scoreFactors.dueDateUrgency)}/10</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Effort vs Impact:</span>
+            <span className="font-medium">{formatFactorScore(ticket.scoreFactors.effortScore)}/10</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Parent Context:</span>
+            <span className="font-medium">{formatFactorScore(ticket.scoreFactors.parentContext)}/10</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Status & Momentum:</span>
+            <span className="font-medium">{formatFactorScore(ticket.scoreFactors.statusWeight)}/10</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Recent Activity:</span>
+            <span className="font-medium">{formatFactorScore(ticket.scoreFactors.freshnessScore)}/10</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Team Discussion:</span>
+            <span className="font-medium">{formatFactorScore(ticket.scoreFactors.commentActivity)}/10</span>
+          </div>
+        </div>
+        
+        <div className="border-t pt-3">
+          <div className="text-xs text-muted-foreground mb-2">Why this scored highest:</div>
+          <div className="text-xs leading-relaxed">
+            {ticket.scoreFactors.explanation}
+          </div>
         </div>
       </div>
     </div>
@@ -175,17 +217,11 @@ export default function FocusCard({
     }
   };
 
-  // helper to extract numeric score if present in whySelected
-  const extractScore = (text: string) => {
-    const m = text.match(/Score\s*([0-9]+(?:\.[0-9]+)?)/i);
-    return m ? `${m[1]}/10` : null;
-  };
-  const numericScore = extractScore(ticket.whySelected);
-
-  // text without the numeric score portion (to avoid duplication)
-  const whyTextOnly = ticket.whySelected
-    .replace(/Score\s*[0-9]+(?:\.[0-9]+)?\/?10?/i, "")
-    .trim();
+  // Use the direct score field
+  const numericScore = `${ticket.score.toFixed(1)}/10`;
+  
+  // Use whySelected as is since it no longer contains the score
+  const whyTextOnly = ticket.whySelected;
 
   return (
     <>

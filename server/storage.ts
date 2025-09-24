@@ -114,6 +114,9 @@ export class MemStorage implements IStorage {
     const ticket: Ticket = { 
       ...insertTicket,
       description: insertTicket.description || null,
+      parent: insertTicket.parent || null,
+      estimate: insertTicket.estimate || null,
+      dueDate: insertTicket.dueDate || null,
       id, 
       createdAt: now, 
       updatedAt: now 
