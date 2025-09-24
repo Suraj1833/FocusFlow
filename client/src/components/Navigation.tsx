@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Link, useLocation } from "wouter";
-import { Home, List, User } from "lucide-react";
+import { Home, List, User, BookOpen } from "lucide-react";
 import ThemeToggle from "./ThemeToggle";
 
 interface NavigationProps {
@@ -23,24 +23,26 @@ export default function Navigation({ streak = 0 }: NavigationProps) {
           <Link href="/dashboard">
             <div className="flex items-center gap-2 hover-elevate rounded-lg px-3 py-2 cursor-pointer">
               <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-                <span className="font-bold text-primary-foreground text-sm">F</span>
+                <span className="font-bold text-primary-foreground text-sm">
+                  F
+                </span>
               </div>
               <span className="font-bold text-lg">FocusFlow</span>
             </div>
           </Link>
-          
+
           <div className="flex items-center gap-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = location === item.path;
-              
+
               return (
                 <Link key={item.path} href={item.path}>
                   <Button
                     variant={isActive ? "default" : "ghost"}
                     size="sm"
                     className="gap-2"
-                    data-testid={`nav-${item.label.toLowerCase().replace(' ', '-')}`}
+                    data-testid={`nav-${item.label.toLowerCase().replace(" ", "-")}`}
                   >
                     <Icon className="w-4 h-4" />
                     {item.label}
