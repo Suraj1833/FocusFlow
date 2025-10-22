@@ -75,6 +75,8 @@ export interface JIRATicket {
   description: string;
   priority: "low" | "medium" | "high" | "highest";
   type: "story" | "task" | "bug" | "epic";
+  assignee: string;
+  assignedBy: string;
   dueDate?: string;
   estimate?: string;
   microTasks: MicroTask[];
